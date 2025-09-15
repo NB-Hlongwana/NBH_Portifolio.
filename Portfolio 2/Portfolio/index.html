@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>My Portfolio</title>
+
+  <!-- Your styles -->
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="dark-mode.css">
+
+  <!-- Font Awesome -->
+  <link rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+
+  <!-- SweetAlert2 -->
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+  <!-- Firebase v8 -->
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+
+  <!-- Ionicons -->
+  <script type="module" src="https://unpkg.com/ionicons@5.5.2/dist/ionicons/ionicons.esm.js"></script>
+  <script nomodule src="https://unpkg.com/ionicons@5.5.2/dist/ionicons/ionicons.js"></script>
+
+  <!-- Minimal responsive helpers (kept tiny; override your CSS where needed) -->
+  <style>
+    /* Layout helpers */
+    .container { width: min(1100px, 92%); margin: 0 auto; }
+    img { max-width: 100%; height: auto; display: block; }
+
+    /* Navbar */
+    .navbar { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:10px 16px; }
+    .navbar .logo { width: 120px; height:auto; }
+    .navbar ul { list-style:none; display:flex; align-items:center; gap:18px; margin:0; padding:0; }
+    .navbar a { text-decoration:none; }
+    .hamburger { display:none; background:none; border:none; font-size:1.6rem; cursor:pointer; color:inherit; }
+    @media (max-width: 820px) {
+      .navbar ul { 
+        position: fixed; inset: 64px 0 auto 0; 
+        background: var(--menu-bg, rgba(0,0,0,.92));
+        backdrop-filter: blur(6px);
+        padding:18px; margin:0; 
+        display:none; flex-direction:column; gap:14px; 
+      }
+      .navbar ul.show { display:flex; }
+      #mode-toggle { align-self:flex-end; }
+      .hamburger { display:block; }
+    }
+
+    /* Intro icons row */
+    .icons { display:flex; gap:14px; flex-wrap:wrap; }
+
+    /* About section two-column -> stacks on mobile */
+    .row { display:grid; grid-template-columns: 1fr 1fr; gap:28px; align-items:start; }
+    @media (max-width: 900px) { .row { grid-template-columns: 1fr; } }
+    .about-col-1 a { display:inline-block; margin-top:10px; }
+
+    /* Skills bars wrapper */
+    .skill { max-width: 820px; margin: 0 auto; }
+    .bar { display:block; width:100%; height:14px; background:#333; border-radius:999px; overflow:hidden; }
+    .percentage { display:block; height:100%; background:#e43; box-shadow:0 0 12px rgba(255,0,0,.35) inset; }
+
+    /* Projects grid */
+    .projects-section { padding: 20px 0; }
+    .projects-section h2 { text-align:center; }
+    #filterInput { display:block; width:min(560px, 94%); margin: 16px auto 24px; padding:10px 14px; border-radius:10px; border:1px solid #555; background:transparent; }
+    .projects-grid {
+      display:grid; gap:18px;
+      grid-template-columns: repeat(3, minmax(0,1fr));
+    }
+    @media (max-width: 1100px) { .projects-grid { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+    @media (max-width: 680px)  { .projects-grid { grid-template-columns: 1fr; } }
+    .project-card {
+      border-radius:16px; padding:18px;
+      background: #222; color:#eee; border: 1px solid #333;
+      min-height: 150px; display:flex; flex-direction:column; justify-content:space-between;
+    }
+    .project-card h3 { margin:0 0 6px; word-break:break-word; }
+    .language-badge { display:inline-block; padding:4px 8px; font-size:.8rem; border-radius:999px; background:#e43; color:#fff; margin-top:6px; }
+    .project-links { margin-top:12px; display:flex; gap:14px; flex-wrap:wrap; }
+    .project-links a { text-decoration:underline; }
+
+    /* Contact two-column */
+    .contact-left p { margin: 6px 0; }
+    .contact-right form { display:grid; gap:12px; }
+    .contact-right input, .contact-right textarea {
+      width:100%; padding:12px 14px; border-radius:10px; border:1px solid #555; background:transparent; color:inherit;
+    }
+    .btn.btn2 { padding:12px 18px; border-radius:12px; border:1px solid #666; background:#0b5; color:#fff; cursor:pointer; }
+    .btn.btn2:disabled { opacity:.6; cursor:not-allowed; }
+
+    /* Minor spacing fixes */
+    .main_skills h1, .projects-section h2, .sub-title, .sub-title-C { margin-top: 12px; }
+  </style>
+</head>
+
+<body>
+  <div class="main">
+    <div class="navbar">
+      <img src="pic/logo.png" class="logo">
+      <button class="hamburger" id="burger" aria-label="Open menu"><i class="fa-solid fa-bars"></i></button>
+      <ul id="navlist" role="menu">
+        <li role="none"><a role="menuitem" href="#">HOME</a></li>
+        <li role="none"><a role="menuitem" href="#about">ABOUT</a></li>
+        <li role="none"><a role="menuitem" href="#skills">SKILLS</a></li>
+        <li role="none"><a role="menuitem" href="#portfolio">PORTFOLIO</a></li>
+        <li role="none"><a role="menuitem" href="#contact">CONTACT</a></li>
+        <li><button id="mode-toggle"
+                style="margin-left:-12px; font-size:1.2em; cursor:pointer; background:none; border:none;"
+                aria-label="Toggle dark mode">☀️</button></li>
+      </ul>
+    </div>
+
+    <div class="info container">
+      <br><br><br><br><br><br><br><br><br>
+      <h3>Hello, I'm <span>Nosisa Bleseth Hlongwana!</span></h3><br>
+      <h1 style="text-align:left; margin-left:0;">
+  <span>W</span>EB <span>D</span>ESIGNER
+</h1>
+      <h3>As a Web Designer and Developer with passion for creating 
+          <br>visually stunning websites. I bring ideas to life and help          
+           <br>businesses do better online, all built with focus and 
+          <br>performance. I'm well experienced in HTML, CSS, and 
+          <br>JavaScript.
+      </h3><br><br>
+    </div>
+
+    <div class="icons container" aria-label="Social links">
+      <a href="https://wa.me/27822293936" target="_blank" rel="noopener" aria-label="WhatsApp"><ion-icon name="logo-whatsapp"></ion-icon></a>
+      <a href="https://www.linkedin.com/in/nosisa-hlongwana-41b850377/" target="_blank" rel="noopener" aria-label="LinkedIn"><ion-icon name="logo-linkedin"></ion-icon></a>
+      <a href="https://github.com/NB-Hlongwana" target="_blank" rel="noopener" aria-label="GitHub"><ion-icon name="logo-github"></ion-icon></a>
+      <a href="https://www.facebook.com/nosierh.nosisarh" target="_blank" rel="noopener" aria-label="Facebook"><ion-icon name="logo-facebook"></ion-icon></a>
+    </div>
+  </div>
+
+  <div class="footer"><p></p></div>
+
+  <!-- About Me -->
+  <div class="main_about" id="about">
+    <div class="container">
+      <div class="row">
+        <div class="about-col-1">
+          <img src="pic/PRO NEW.jpeg" alt="Profile photo"><br><br><br><br>
+          <p>Please find my CV attached below, which includes additional information about my background skills, experience in detail and achievement certificates.</p>
+          <a href="doc/Resume_NBH.pdf" download>📄 Download CV</a>
+        </div>
+
+        <div class="about-col-2">
+         
+         <h1 style="color: #e43;">About Me</h1>
+          <p>As a recent graduate in Higher Certificate in Information Technology, and currently a student 
+            pursuing my <br> Diploma in ICT - Applications Development with passion about programming 
+            industry. I am highly motivated<br> and a web designer with a background in creating visually stunning
+            user-friendly websites. I have a keen eye<br>  for detail and a deep understanding of design 
+            principles, which allows me to create principles, which allows<br> me to create unique and engaging online experiences.
+          </p>
+          <br>
+          <p>I am also a tutor for Applications Development Project in the Information Technology department.
+            I bring my<br>  skills in web designing and knowlege to help students succeed in their studies as I 
+            already went this journey.<br> I gain valuable experience in mentoring and guiding students through
+            their projects, helping them to develop <br>their skills and confidence. I am also got myself a chance 
+            to promote my skills and abilities.
+          </p>
+          <br>
+          <p>I got an experience in Network Technician Assisant, where I assisted with cabling installing, setup computers,<br> troubleshooting technical issues 
+            and provided solutions. Also ensure network reliability, security and performance.<br>
+            This role gave me hands-on experience in managing and maintaining network infrastructure.
+          </p>
+
+          <div class="tab-title">
+            <h2 class="tab-link active-link" onclick="opentab('education')">Education</h2><br>
+            <h2 class="tab-link" onclick="opentab('experience')">Experience</h2><br>
+            <h2 class="tab-link" onclick="opentab('certificate')">Certificates</h2><br>
+          </div>
+
+          <div class="tab-content active-tab" id="education">
+            <ul>
+              <br>
+              <li><span>Diploma in ICT - Applications Development</span><br> Durban University of Technology<br>  January 2023 - December 2025<br>NQF Level 6 (Final Student)</li><br><br>
+              <li><span>Higher Certificate in Information Technology</span><br>  Durban University of Technology<br>  January 2022 - December 2022<br>NQF Level 5</li><br><br>
+              <li><span>Matric Certificate - Grade 12</span><br>  Ikusasalentsha Secondary School<br>  January 2016 - December 2020<br>NQF Level 4</li>
+            </ul>
+          </div>
+
+          <div class="tab-content" id="certificate">
+            <ul>
+              <br>
+              <li><span>Artificial Intelligence certificate</span><br> Durban University of Technology<br>  May 2025 - June 2025<br>Fundamentals, Generative AI, Search Technology, <br>Responsible AI, Microsoft Copilot, and AI and <br>Accessibility</li><br><br>
+              <li><span>Linux certificate</span><br>  Durban University of Technology<br>  March 2023 - June 2023<br>Linux system administration skills</li><br><br>
+              <li><span>Nemisa Mobile Digital Literacy </span><br>   Durban University of Technology<br>   July 2023 - August 2023<br>Network Connections, Mobile Productivity Applications,<br>Digital Opportunities, and Industrial Revolution </li><br><br>
+              <li><span>Cisco Networking certificate</span><br>  Durban University of Technology<br>  March 2022 - June 2022<br>Cybersecurity</li>
+            </ul>
+          </div>
+
+          <div class="tab-content" id="experience">
+            <ul>
+              <br>
+              <li><span>Web Designer</span><br> Durban University of Technology<br> September 2022 - August 2023(Current)<br>Create websites using HTML, CSS, and JavaScript</li><br><br>
+              <li><span>Tutor</span><br>  Durban University of Technology<br>  August 2025 -  (Current)<br>Applications Development Project</li><br><br>
+              <li><span>Lab Technician Assistant</span><br>  Durban University of Technology<br> August 2025 -  (Part Time)<br>Fixing Computers by installing cables, set up computers, <br>Troubleshooting and installation of Software</li>
+            </ul>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer"><p></p></div>
+
+  <!-- Skills -->
+  <div class="main_skills" id="skills">
+    <h1>My Skills</h1>
+    <div class="skill">
+      <p><h3>HTML</h3></p>
+      <h4>90%</h4>
+      <span class="bar"><span class="percentage" style="width: 90%;"></span></span><br>
+      <p><h3>CSS</h3></p>
+      <h4>85%</h4>
+      <span class="bar"><span class="percentage" style="width: 85%;"></span></span><br>
+      <p><h3>JavaScript</h3></p>
+      <h4>55%</h4>
+      <span class="bar"><span class="percentage" style="width: 55%;"></span></span><br>
+      <p><h3>SQL</h3></p>
+      <h4>77%</h4>
+      <span class="bar"><span class="percentage" style="width: 77%;"></span></span><br>
+      <p><h3>C#</h3></p>
+      <h4>45%</h4>
+      <span class="bar"><span class="percentage" style="width: 45%;"></span></span><br>
+    </div>
+    <br><br><br>
+    <div class="footer"><p></p></div>
+  </div>
+
+  <!-- Projects -->
+  <div class="main_projects" id="portfolio">
+    <section class="projects-section container">
+      <h2>My GitHub Projects</h2>
+      <input type="text" id="filterInput" placeholder="Filter projects..." />
+      <div id="projectsContainer" class="projects-grid"></div>
+      <br><br><br>
+    </section>
+    <div class="footer"><p></p></div>
+  </div>
+
+  <!-- Contact -->
+  <div class="main_contact" id="contact">
+    <div class="container">
+      <div class="row">
+        <div class="contact-left">
+          <h1 class="sub-title-C" style="padding-left: 5%;">Contact Me</h1>
+          <p>I am currently seeking for internship opportunities. <br>
+            If you have a question feel free to ask or say hello!<br>
+            I will do my best to get back to you.</p><br>
+          <p><i class="fas fa-phone"></i> (+27) 82 229 3936</p>
+          <p><i class="fas fa-paper-plane"></i> nosisa03hlongwana@gmail.com</p><br>
+
+          <p><i class="fab fa-github"></i>
+            <span><a href="https://github.com/NB-Hlongwana" target="_blank" rel="noopener">https://github.com/NB-Hlongwana</a></span>
+          </p>
+          <p><i class="fab fa-facebook"></i>
+            <span><a href="https://www.facebook.com/nosierh.nosisarh" target="_blank" rel="noopener">https://www.facebook.com/nosierh.nosisarh</a></span>
+          </p>
+          <p><i class="fab fa-linkedin"></i>
+            <span><a href="https://www.linkedin.com/in/nosisa-hlongwana-41b850377/" target="_blank" rel="noopener">https://www.linkedin.com/in/nosisa-hlongwana-41b850377/</a></span>
+          </p><br>
+
+          <p><i class="fas fa-map-marker-alt"></i>
+            South Africa, KwaZulu-Natal, Durban, 4091
+          </p>
+        </div>
+
+        <div class="contact-right" style="padding-top: 5%;">
+          <form id="contactForm" autocomplete="on" novalidate>
+            <input id="name" type="text" name="Name" placeholder="Your Name" required>
+            <input id="email" type="email" name="Email" placeholder="Your Email" required>
+            <textarea id="message" name="message" rows="6" placeholder="Your Message" required style="color: #eee;"></textarea>
+            <button type="submit" class="btn btn2">Send Message</button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <br><br><br><br><br><br>
+    <div class="footer">
+      <p>Copyright &copy; 2025 - Designed by Nosisa Bleseth Hlongwana</p>
+    </div>
+  </div>
+
+  <!-- Tabs + Dark mode + Menu -->
+  <script>
+    const tabLinks = document.getElementsByClassName('tab-link');
+    const tabContents = document.getElementsByClassName('tab-content');
+
+    function opentab(tabName) {
+      for (const t of tabLinks) t.classList.remove('active-link');
+      for (const c of tabContents) c.classList.remove('active-tab');
+      event.currentTarget.classList.add('active-link');
+      document.getElementById(tabName).classList.add('active-tab');
+    }
+
+    // Dark/Light toggle
+    const toggleBtn = document.getElementById('mode-toggle');
+    toggleBtn.addEventListener('click', () => {
+      document.body.classList.toggle('dark-mode');
+      toggleBtn.textContent = document.body.classList.contains('dark-mode') ? '🌙' : '☀️';
+    });
+
+    // Hamburger menu
+    const burger = document.getElementById('burger');
+    const navlist = document.getElementById('navlist');
+    burger.addEventListener('click', () => {
+      navlist.classList.toggle('show');
+      burger.setAttribute('aria-expanded', navlist.classList.contains('show'));
+    });
+
+    // Close menu on link click (mobile)
+    navlist.querySelectorAll('a').forEach(a => a.addEventListener('click', () => {
+      navlist.classList.remove('show');
+      burger.setAttribute('aria-expanded', 'false');
+    }));
+  </script>
+
+  <!-- GitHub Projects -->
+  <script>
+    const username = "NB-Hlongwana";
+    const projectsContainer = document.getElementById("projectsContainer");
+    const filterInput = document.getElementById("filterInput");
+    let allRepos = [];
+
+    async function fetchProjects() {
+      try {
+        const response = await fetch(`https://api.github.com/users/${username}/repos`);
+        const repos = await response.json();
+        allRepos = Array.isArray(repos) ? repos : [];
+        displayProjects(allRepos);
+      } catch (error) {
+        projectsContainer.innerHTML = '<p style="color:#ff6b6b">Could not load projects. Please try again later.</p>';
+      }
+    }
+
+    function displayProjects(repos) {
+      projectsContainer.innerHTML = "";
+      if (!repos.length) {
+        projectsContainer.innerHTML = '<div class="project-card"><p>No projects found.</p></div>';
+        return;
+      }
+      repos.forEach(repo => {
+        const card = document.createElement("div");
+        card.classList.add("project-card");
+        const liveDemoUrl = `https://${username}.github.io/${repo.name}/`;
+        card.innerHTML = `
+          <div>
+            <h3>${repo.name.replace(/[-_]/g,' ')}</h3>
+            <p>${repo.description ? repo.description : "No description"}</p>
+            ${repo.language ? `<span class='language-badge'>${repo.language}</span>` : ""}
+          </div>
+          <div class="project-links">
+            <a href="${repo.html_url}" target="_blank" rel="noopener">View Code</a>
+           
+          </div>
+        `;
+        projectsContainer.appendChild(card);
+      });
+    }
+
+    filterInput.addEventListener("input", () => {
+      const q = filterInput.value.toLowerCase();
+      const filtered = allRepos.filter(r =>
+        (r.name && r.name.toLowerCase().includes(q)) ||
+        (r.language && r.language.toLowerCase().includes(q)) ||
+        (r.description && r.description.toLowerCase().includes(q))
+      );
+      displayProjects(filtered);
+    });
+
+    fetchProjects();
+  </script>
+
+  <!-- Firebase + SweetAlert2 Contact Form -->
+  <script>
+    // ===== Firebase v8 =====
+    const firebaseConfig = {
+      apiKey: "AIzaSyCL5BjMgWH5tH_aJUuV_Ok6RWit7OsOrp8",
+      authDomain: "newproject-33abe.firebaseapp.com",
+      databaseURL: "https://newproject-33abe-default-rtdb.firebaseio.com",
+      projectId: "newproject-33abe",
+      storageBucket: "newproject-33abe.appspot.com",
+      messagingSenderId: "820098979741",
+      appId: "1:820098979741:web:50c09d14227a7624d70174",
+      measurementId: "G-HRNGPFV1W2"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const contactFormDB = firebase.database().ref("contactForm");
+
+    // Handle form submit with SweetAlert2
+    const form = document.getElementById("contactForm");
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = form.querySelector("button[type='submit']");
+      const name = document.getElementById("name").value.trim();
+      const email = document.getElementById("email").value.trim();
+      const message = document.getElementById("message").value.trim();
+
+      // quick validations
+      if (!name || !email || !message) {
+        Swal.fire({ icon: 'warning', title: 'Missing info', text: 'Please complete all fields.' });
+        return;
+      }
+      if (!/^\S+@\S+\.\S+$/.test(email)) {
+        Swal.fire({ icon: 'warning', title: 'Invalid email', text: 'Please enter a valid email address.' });
+        return;
+      }
+
+      btn.disabled = true;
+
+      try {
+        await contactFormDB.push({
+          name, email, message, timestamp: new Date().toISOString()
+        });
+        Swal.fire({
+          icon: 'success',
+          title: 'Message sent!',
+          text: 'Thank you. I will get back to you soon.',
+          confirmButtonText: 'Great'
+        });
+        form.reset();
+      } catch (err) {
+        console.error(err);
+        Swal.fire({
+          icon: 'error',
+          title: 'Oops...',
+          text: 'Something went wrong. Please try again later.'
+        });
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
